@@ -1,0 +1,100 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  PASIEN
+}
+
+enum BookingMode {
+  QUICK
+  MANUAL
+  EMERGENCY
+}
+
+enum AppointmentStatus {
+  TERDAFTAR
+  SELESAI_DIPERIKSA
+  BATAL
+}
+
+model User {
+  id           Int           @id @default(autoincrement())
+  name         String
+  email        String        @unique
+  password     String
+  role         Role          @default(PASIEN)
+  phone        String?
+  createdAt    DateTime      @default(now()) @map("created_at")
+  appointments Appointment[]
+
+  @@map("users")
+}
+
+model Polyclinic {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?  @db.Text
+  iconName    String   @default("Stethoscope") @map("icon_name")
+  isEmergency Boolean  @default(false) @map("is_emergency")
+  createdAt   DateTime @default(now()) @map("created_at")
+  doctors     Doctor[]
+
+  @@map("polyclinics")
+}
+
+model Doctor {
+  id                  Int              @id @default(autoincrement())
+  polyclinicId        Int              @map("polyclinic_id")
+  name                String
+  specialization      String
+  photoUrl            String?          @map("photo_url")
+  slotDurationMinutes Int              @default(15) @map("slot_duration_minutes")
+  createdAt           DateTime         @default(now()) @map("created_at")
+  polyclinic          Polyclinic       @relation(fields: [polyclinicId], references: [id], onDelete: Cascade)
+  schedules           DoctorSchedule[]
+  appointments        Appointment[]
+
+  @@map("doctors")
+}
+
+model DoctorSchedule {
+  id           Int           @id @default(autoincrement())
+  doctorId     Int           @map("doctor_id")
+  dayOfWeek    Int           @map("day_of_week") // 0 = Minggu, 1 = Senin, ..., 6 = Sabtu
+  startTime    String        @map("start_time")  // Format "08:00"
+  endTime      String        @map("end_time")    // Format "12:00"
+  quota        Int           @default(15)
+  doctor       Doctor        @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  appointments Appointment[]
+
+  @@map("doctor_schedules")
+}
+
+model Appointment {
+  id              Int               @id @default(autoincrement())
+  bookingCode     String            @unique @map("booking_code")
+  userId          Int               @map("user_id")
+  doctorId        Int               @map("doctor_id")
+  scheduleId      Int               @map("schedule_id")
+  appointmentDate String            @map("appointment_date") // Format "YYYY-MM-DD"
+  queueNumber     Int               @map("queue_number")     // Nomor kursi / antrean
+  estimatedTime   String            @map("estimated_time")   // Format "08:30"
+  bookingMode     BookingMode       @default(QUICK) @map("booking_mode")
+  status          AppointmentStatus @default(TERDAFTAR)
+  complaint       String?           @db.Text
+  diagnosisNotes  String?           @db.Text @map("diagnosis_notes")
+  createdAt       DateTime          @default(now()) @map("created_at")
+
+  user     User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  doctor   Doctor         @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  schedule DoctorSchedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+
+  @@map("appointments")
+}
