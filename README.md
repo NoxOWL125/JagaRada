@@ -111,7 +111,7 @@ src/
 ## 🗺️ Roadmap Pengembangan Selanjutnya
 
 - [x] **Fase 1:** Arsitektur database, autentikasi sesi, dashboard pasien, booking 3 langkah dengan denah kursi 2.5D, tiket QR Code, dan jalur darurat IGD.
-- [ ] **Fase 2:** Dashboard Admin Klinik (manajemen antrean *real-time*, pengisian catatan diagnosis dokter, dan pengelolaan master data poli/dokter/jadwal).
+- [x] **Fase 2:** Dashboard Admin Klinik (manajemen antrean *real-time*, pengisian catatan diagnosis dokter, dan pengelolaan master data poli/dokter/jadwal).
 
 ---
 

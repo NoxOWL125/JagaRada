@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { HeartPulse, Siren, Volume2, VolumeX, LayoutDashboard, LogOut } from "lucide-react";
+import { HeartPulse, Siren, Volume2, VolumeX, LayoutDashboard, Settings, LogOut } from "lucide-react";
 import { soundFX } from "@/lib/multimedia/sound";
 
 interface NavbarProps {
@@ -71,12 +71,22 @@ export default function Navbar({
 
           <button
             type="button"
+            onClick={() => router.push("/settings")}
+            title="Pengaturan Akun"
+            className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:text-teal-600 hover:border-teal-200 transition"
+          >
+            <Settings className="w-4 h-4" />
+          </button>
+
+          <button
+            type="button"
             onClick={onLogout}
             title="Keluar"
             className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:text-rose-600 hover:border-rose-200 transition"
           >
             <LogOut className="w-4 h-4" />
           </button>
+
         </div>
       </div>
     </header>

@@ -5,95 +5,77 @@ import { getSession } from "@/lib/auth";
 export async function GET() {
   const session = await getSession();
   if (!session || session.role !== "ADMIN") {
-    return NextResponse.json({ error: "Khusus Admin Klinik." }, { status: 403 });
+    return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });
   }
 
-  const [polyclinics, doctors, schedules] = await Promise.all([
-    prisma.polyclinic.findMany({ orderBy: { id: "asc" } }),
-    prisma.doctor.findMany({ include: { polyclinic: true }, orderBy: { id: "asc" } }),
-    prisma.doctorSchedule.findMany({
-      include: { doctor: { include: { polyclinic: true } } },
-      orderBy: [{ doctorId: "asc" }, { dayOfWeek: "asc" }],
-    }),
-  ]);
+  try {
+    const [polyclinics, doctors] = await Promise.all([
+      prisma.polyclinic.findMany({ orderBy: { id: "asc" } }),
+      prisma.doctor.findMany({
+        include: { polyclinic: true },
+        orderBy: { id: "asc" },
+      }),
+    ]);
 
-  return NextResponse.json({ polyclinics, doctors, schedules });
+    return NextResponse.json({ polyclinics, doctors });
+  } catch (error) {
+    console.error("Admin master GET error:", error);
+    return NextResponse.json({ error: "Gagal memuat master data." }, { status: 500 });
+  }
 }
 
 export async function POST(req: Request) {
   const session = await getSession();
   if (!session || session.role !== "ADMIN") {
-    return NextResponse.json({ error: "Khusus Admin Klinik." }, { status: 403 });
+    return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });
   }
 
   try {
-    const { entity, action, id, data } = await req.json();
+    const body = await req.json();
+    const { type } = body;
 
-    // CRUD POLYCLINICS
-    if (entity === "polyclinic") {
-      if (action === "create") {
-        const res = await prisma.polyclinic.create({ data });
-        return NextResponse.json(res);
+    if (type === "POLYCLINIC") {
+      const { name, code, description } = body;
+      if (!name || !code) {
+        return NextResponse.json(
+          { error: "Nama dan kode poli wajib diisi." },
+          { status: 400 }
+        );
       }
-      if (action === "update") {
-        const res = await prisma.polyclinic.update({ where: { id: Number(id) }, data });
-        return NextResponse.json(res);
-      }
-      if (action === "delete") {
-        await prisma.polyclinic.delete({ where: { id: Number(id) } });
-        return NextResponse.json({ deleted: true });
-      }
+
+      const polyclinic = await prisma.polyclinic.create({
+        data: {
+          name: name.trim(),
+          code: code.trim().toUpperCase(),
+          description: description?.trim() || null,
+        },
+      });
+      return NextResponse.json({ message: "Poliklinik ditambahkan.", polyclinic });
     }
 
-    // CRUD DOCTORS
-    if (entity === "doctor") {
-      const payload = {
-        polyclinicId: Number(data?.polyclinicId),
-        name: data?.name,
-        specialization: data?.specialization,
-        slotDurationMinutes: Number(data?.slotDurationMinutes || 15),
-        photoUrl: data?.photoUrl || `https://api.dicebear.com/9.x/avataaars/svg?seed=${encodeURIComponent(data?.name || "Dokter")}`,
-      };
-      if (action === "create") {
-        const res = await prisma.doctor.create({ data: payload });
-        return NextResponse.json(res);
+    if (type === "DOCTOR") {
+      const { name, specialty, polyclinicId } = body;
+      if (!name || !specialty || !polyclinicId) {
+        return NextResponse.json(
+          { error: "Nama, spesialisasi, dan poli wajib diisi." },
+          { status: 400 }
+        );
       }
-      if (action === "update") {
-        const res = await prisma.doctor.update({ where: { id: Number(id) }, data: payload });
-        return NextResponse.json(res);
-      }
-      if (action === "delete") {
-        await prisma.doctor.delete({ where: { id: Number(id) } });
-        return NextResponse.json({ deleted: true });
-      }
+
+      const doctor = await prisma.doctor.create({
+        data: {
+          name: name.trim(),
+          specialization: specialty.trim(),
+          polyclinicId: Number(polyclinicId),
+        },
+        include: { polyclinic: true },
+      });
+      return NextResponse.json({ message: "Dokter ditambahkan.", doctor });
     }
 
-    // CRUD SCHEDULES
-    if (entity === "schedule") {
-      const payload = {
-        doctorId: Number(data?.doctorId),
-        dayOfWeek: Number(data?.dayOfWeek),
-        startTime: data?.startTime,
-        endTime: data?.endTime,
-        quota: Number(data?.quota || 15),
-      };
-      if (action === "create") {
-        const res = await prisma.doctorSchedule.create({ data: payload });
-        return NextResponse.json(res);
-      }
-      if (action === "update") {
-        const res = await prisma.doctorSchedule.update({ where: { id: Number(id) }, data: payload });
-        return NextResponse.json(res);
-      }
-      if (action === "delete") {
-        await prisma.doctorSchedule.delete({ where: { id: Number(id) } });
-        return NextResponse.json({ deleted: true });
-      }
-    }
-
-    return NextResponse.json({ error: "Aksi tidak dikenali." }, { status: 400 });
+    return NextResponse.json({ error: "Tipe master data tidak valid." }, { status: 400 });
   } catch (error) {
-    console.error(error);
-    return NextResponse.json({ error: "Operasi CRUD gagal." }, { status: 500 });
+    console.error("Admin master POST error:", error);
+    return NextResponse.json({ error: "Gagal menambah master data." }, { status: 500 });
   }
 }
