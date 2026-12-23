@@ -8,14 +8,16 @@ Proyek ini dikembangkan sebagai implementasi terpadu mata kuliah **Pemrograman W
 
 ---
 
-## ✨ Fitur Utama (Fase 1 — Portal Pasien & Core API)
+## ✨ Fitur Utama
 
+### Portal Pasien (`/`)
 - **🔐 Autentikasi & Manajemen Sesi Aman**
   - Registrasi dan login pasien maupun admin klinik menggunakan **JWT (`jose`)** berbasis *HTTP-only cookie* (`jagaraga_session`).
 - **📊 Dashboard Informasi Pasien (`/`)**
-  - Ringkasan identitas pasien & Nomor Rekam Medis (No. RM) otomatis.
-  - Status kepesertaan penjaminan (**BPJS Kesehatan / Umum Mandiri**).
-  - Pantauan tiket antrean aktif secara *real-time* beserta riwayat konsultasi dan catatan diagnosis dokter.
+  - Ringkasan identitas pasien & Nomor Rekam Medis (`RM-xxxx`) otomatis, status antrean aktif, dan jumlah kunjungan selesai.
+  - Banner pemberitahuan ringkas (dapat disembunyikan) untuk **Catatan Pemeriksaan Dokter** maupun **Informasi Pembatalan Admin**, lengkap dengan modal detail.
+  - Tab **Tiket Aktif** dan **Riwayat & Batal** yang dilengkapi filter status (**Semua / Selesai / Batal**) serta filter per **Poliklinik / IGD**.
+  - Fitur **Hapus Riwayat** untuk membersihkan daftar kunjungan yang sudah selesai atau dibatalkan.
 - **🪑 Pendaftaran Janji Temu 3 Langkah & Denah Kursi 2.5D (`/booking`)**
   - Alur *wizard* bertahap: **Pilih Tanggal & Poliklinik → Pilih Dokter Praktik → Denah Ruang Tunggu**.
   - Visualisasi denah kursi ruang tunggu 2.5D interaktif (transisi ringan *Framer Motion*) lengkap dengan kalkulasi estimasi jam panggil per kursi.
@@ -24,6 +26,24 @@ Proyek ini dikembangkan sebagai implementasi terpadu mata kuliah **Pemrograman W
   - Penerbitan kartu antrean digital lengkap dengan kode booking unik, QR Code validasi, dan fitur pembatalan mandiri yang otomatis membuka kembali slot kursi.
 - **🚨 Jalur Cepat Darurat / IGD (*Fast-Track Emergency*)**
   - Tombol darurat 1-klik yang langsung meneruskan keluhan kritis ke dokter jaga IGD tanpa melalui antrean kursi reguler.
+
+### Dashboard Admin Klinik (`/admin`)
+- **📋 Monitoring Kursi & Antrean Real-Time**
+  - Ringkasan statistik total antrean, antrean aktif, darurat IGD aktif, dan pasien selesai diperiksa.
+  - Pencarian cepat serta filter status (**Aktif / Selesai / Batal / Semua**) dan filter per **Poliklinik / IGD**.
+- **📝 Penyelesaian Pemeriksaan & Catatan Dokter**
+  - Pembaruan status antrean ke `SELESAI_DIPERIKSA` beserta input **Catatan Pemeriksaan / Doa Lekas Sembuh / Jadwal Kontrol** dengan *quick template* siap klik.
+  - Dukungan **Edit Catatan** untuk kunjungan yang sudah selesai.
+- **❌ Pembatalan Beralasan**
+  - Pembatalan antrean oleh admin dilengkapi *template* alasan cepat yang otomatis muncul sebagai notifikasi di portal pasien.
+- **🏢 Master Data Klinik**
+  - Pengelolaan data **Poliklinik** dan **Dokter Praktik** secara langsung dari dashboard admin.
+- **🗑️ Manajemen Riwayat**
+  - Hapus data kunjungan yang sudah selesai atau dibatalkan untuk menjaga kerapihan data antrean.
+
+### Pengalaman Multimedia & Antarmuka
+- **✨ Splash Screen & Transisi Peran**
+  - Animasi pembuka `JagaRagaSplash` dan `RoleEntrySplash` (*Framer Motion*) yang membedakan transisi masuk untuk peran **Pasien** dan **Admin**.
 - **🔊 Umpan Balik Audio Sintesis (*Web Audio API*)**
   - Efek suara interaktif ringan (*seat selection pop*, *success chime*, dan *emergency alert*) tanpa membebani aset audio eksternal, dilengkapi kontrol *mute/unmute*.
 
@@ -45,18 +65,19 @@ Proyek ini dikembangkan sebagai implementasi terpadu mata kuliah **Pemrograman W
 ```text
 src/
 ├── app/
+│   ├── admin/                  # Dashboard Admin Klinik (antrean, diagnosis, master data)
 │   ├── api/
-│   │   ├── admin/master/       # Endpoint master data klinik
-│   │   ├── appointments/       # CRUD janji temu, transaksi kursi & IGD
+│   │   ├── admin/master/       # Endpoint master data poliklinik & dokter
+│   │   ├── appointments/       # CRUD janji temu (GET, POST, PATCH, DELETE) & IGD
 │   │   ├── auth/               # Login, register, logout, & cek sesi
 │   │   └── clinic/             # Data poliklinik, dokter, jadwal, & ketersediaan kursi
 │   ├── booking/                # Halaman wizard 3 langkah pendaftaran janji temu
 │   ├── login/                  # Halaman autentikasi pasien & admin
-│   └── page.tsx                # Dashboard utama informasi pasien & tiket aktif
+│   └── page.tsx                # Dashboard utama informasi pasien, riwayat & notifikasi
 ├── components/
 │   ├── booking/                # PolyclinicSelector, DoctorSelector, WaitingRoomSeats
 │   ├── emergency/              # EmergencyIgdModal (Jalur Cepat IGD)
-│   ├── layout/                 # Navbar & navigasi global
+│   ├── layout/                 # Navbar, JagaRagaSplash, & RoleEntrySplash
 │   └── tickets/                # AppointmentTicketCard (Kartu QR Code)
 ├── lib/
 │   ├── auth.ts                 # Utilitas JWT & manajemen cookie sesi
@@ -74,7 +95,7 @@ src/
 
 1. **Clone repositori ini**
    ```bash
-   git clone [https://github.com/USERNAME_GITHUB_KAMU/jagaraga.git](https://github.com/USERNAME_GITHUB_KAMU/jagaraga.git)
+   git clone [https://github.com/NoxOWL125/JagaRada.git](https://github.com/NoxOWL125/JagaRada.git)
    cd jagaraga
    ```
 
@@ -108,10 +129,11 @@ src/
 
 ---
 
-## 🗺️ Roadmap Pengembangan Selanjutnya
+## 🗺️ Status Pengembangan
 
 - [x] **Fase 1:** Arsitektur database, autentikasi sesi, dashboard pasien, booking 3 langkah dengan denah kursi 2.5D, tiket QR Code, dan jalur darurat IGD.
-- [x] **Fase 2:** Dashboard Admin Klinik (manajemen antrean *real-time*, pengisian catatan diagnosis dokter, dan pengelolaan master data poli/dokter/jadwal).
+- [x] **Fase 2:** Dashboard Admin Klinik (manajemen antrean *real-time*, penyelesaian pemeriksaan `SELESAI_DIPERIKSA` dengan catatan dokter, pembatalan beralasan, filter & hapus riwayat, serta master data poli/dokter).
+- [x] **Fase 3 (Polish):** Splash screen animasi peran, banner notifikasi interaktif di portal pasien, template catatan cepat untuk admin, dan sintesis audio *Web Audio API*.
 
 ---
 
